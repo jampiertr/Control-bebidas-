@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Bebidas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px 0;
+      flex-wrap: wrap;
+    }
+    input, select, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    input, select { flex: 1; min-width: 120px; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #0f172a; border: none; }
+    button.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: #7f1d1d; }
+    .container { padding: 12px 16px; }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .item-name { font-weight: 700; font-size: 0.98rem; }
+    .item-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .stock-badge {
+      min-width: 54px;
+      text-align: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .s-bad { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .s-warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .s-ok { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .controls { display: flex; gap: 6px; align-items: center; }
+    .btn-mini { padding: 8px 12px; font-size: 1rem; border-radius: 8px; }
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hist-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+    .tag-in { color: #86efac; font-weight: 700; }
+    .tag-out { color: #fca5a5; font-weight: 700; }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--card);
+      border-top: 1px solid var(--border);
+    }
+    nav button {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 14px 6px;
+      color: var(--muted);
+    }
+    nav button.active {
+      color: var(--accent);
+      border-top: 2px solid var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .hidden { display: none; }
+    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Control de Bebidas</h1>
+    <p id="summaryText">Total unidades: 0</p>
+  </header>
+
+  <!-- TAB 1: STOCK -->
+  <section id="tab-stock" class="container">
+    <div class="toolbar" style="padding:0 0 12px;">
+      <input id="searchInput" type="search" placeholder="Buscar marca o tamaño..." oninput="renderStock()" />
+      <select id="brandFilter" onchange="renderStock()">
+        <option value="">Todas las marcas</option>
+      </select>
+    </div>
+    <div id="stockList"></div>
+    <div class="actions-row">
+      <button onclick="exportCSV()">Exportar CSV</button>
+      <button class="danger" onclick="resetAll()">Reiniciar todo a 0</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: REGISTRAR -->
+  <section id="tab-move" class="container hidden">
+    <form class="form-card" onsubmit="submitMove(event)">
+      <label>
+        Producto y tamaño
+        <select id="moveSku" required></select>
+      </label>
+      <div class="row-2">
+        <label>
+          Movimiento
+          <select id="moveType">
+            <option value="Ingreso">Ingreso (+)</option>
+            <option value="Salida">Salida (-)</option>
+          </select>
+        </label>
+        <label>
+          Cantidad
+          <input id="moveQty" type="number" min="1" value="1" required />
+        </label>
+      </div>
+      <label>
+        Observación (opcional)
+        <input id="moveNote" type="text" placeholder="Ej. Compra proveedor, venta mostrador" />
+      </label>
+      <button class="primary" type="submit">Guardar movimiento</button>
+    </form>
+  </section>
+
+  <!-- TAB 3: HISTORIAL -->
+  <section id="tab-history" class="container hidden">
+    <div id="historyList"></div>
+  </section>
+
+  <nav>
+    <button id="nav-stock" class="active" onclick="switchTab('stock')">Stock</button>
+    <button id="nav-move" onclick="switchTab('move')">Registrar</button>
+    <button id="nav-history" onclick="switchTab('history')">Historial</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "control_bebidas_v1";
+    const CATALOG = [
+      ["Inca Kola", "1/2 L"], ["Inca Kola", "1 L"], ["Inca Kola", "1 1/2 L"], ["Inca Kola", "2 L"], ["Inca Kola", "3 L"],
+      ["Coca-Cola", "1/2 L"], ["Coca-Cola", "1 L"], ["Coca-Cola", "1 1/2 L"], ["Coca-Cola", "2 L"], ["Coca-Cola", "3 L"],
+      ["Fanta", "1/2 L"], ["Fanta", "1 L"], ["Fanta", "1 1/2 L"], ["Fanta", "2 L"], ["Fanta", "3 L"],
+      ["Kola Real", "1/2 L"], ["Kola Real", "1 L"], ["Kola Real", "1 1/2 L"], ["Kola Real", "2 L"], ["Kola Real", "3 L"],
+      ["Pepsi", "1/2 L"], ["Pepsi", "1 L"], ["Pepsi", "1 1/2 L"], ["Pepsi", "2 L"], ["Pepsi", "3 L"], ["Pepsi", "Yumbo"],
+      ["Agua Cielo", "1/2 L"], ["Agua Cielo", "1 L"], ["Agua Cielo", "1 1/2 L"], ["Agua Cielo", "2 L"], ["Agua Cielo", "3 L"],
+      ["Agua San Luis", "1/2 L"], ["Agua San Luis", "1 L"], ["Agua San Luis", "1 1/2 L"], ["Agua San Luis", "2 L"], ["Agua San Luis", "3 L"]
+    ];
+
+    function defaultState() {
+      const stock = {};
+      CATALOG.forEach(([brand, size]) => {
+        stock[`${brand} | ${size}`] = 0;
+      });
+      return { stock, history: [] };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        return {
+          stock: { ...base.stock, ...(parsed.stock || {}) },
+          history: Array.isArray(parsed.history) ? parsed.history : []
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const total = Object.values(state.stock).reduce((a, b) => a + Number(b || 0), 0);
+      document.getElementById("summaryText").textContent = `Total unidades: ${total} · Movimientos: ${state.history.length}`;
+    }
+
+    function initSelectors() {
+      const brands = [...new Set(CATALOG.map(([b]) => b))];
+      const brandFilter = document.getElementById("brandFilter");
+      brands.forEach(b => {
+        const opt = document.createElement("option");
+        opt.value = b;
+        opt.textContent = b;
+        brandFilter.appendChild(opt);
+      });
+
+      const moveSku = document.getElementById("moveSku");
+      CATALOG.forEach(([brand, size]) => {
+        const key = `${brand} | ${size}`;
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = `${brand} — ${size}`;
+        moveSku.appendChild(opt);
+      });
+    }
+
+    function quickAdjust(key, delta, note) {
+      const current = Number(state.stock[key] || 0);
+      const next = Math.max(0, current + delta);
+      const applied = next - current;
+      if (delta < 0 && current === 0) {
+        alert("El stock ya está en 0.");
+        return;
+      }
+      state.stock[key] = next;
+      state.history.unshift({
+        date: new Date().toLocaleString("es-PE"),
+        sku: key,
+        type: delta >= 0 ? "Ingreso" : "Salida",
+        qty: Math.abs(delta),
+        note: note || (delta >= 0 ? "Ajuste rápido +" : "Ajuste rápido -")
+      });
+      saveState();
+      renderStock();
+      renderHistory();
+    }
+
+    function submitMove(e) {
+      e.preventDefault();
+      const key = document.getElementById("moveSku").value;
+      const type = document.getElementById("moveType").value;
+      const qty = Math.max(1, parseInt(document.getElementById("moveQty").value, 10) || 1);
+      const note = document.getElementById("moveNote").value.trim();
+      quickAdjust(key, type === "Ingreso" ? qty : -qty, note);
+      document.getElementById("moveQty").value = 1;
+      document.getElementById("moveNote").value = "";
+      switchTab("stock");
+    }
+
+    function renderStock() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const brand = document.getElementById("brandFilter").value;
+      const list = document.getElementById("stockList");
+      list.innerHTML = "";
+
+      CATALOG.forEach(([b, size]) => {
+        if (brand && b !== brand) return;
+        const key = `${b} | ${size}`;
+        if (q && !key.toLowerCase().includes(q)) return;
+
+        const qty = Number(state.stock[key] || 0);
+        const cls = qty <= 0 ? "s-bad" : qty <= 5 ? "s-warn" : "s-ok";
+
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div>
+            <div class="item-name">${b}</div>
+            <div class="item-sub">Tamaño: ${size}</div>
+          </div>
+          <div class="controls">
+            <button class="btn-mini" onclick="quickAdjust('${key}', -1)">-</button>
+            <span class="stock-badge ${cls}">${qty}</span>
+            <button class="btn-mini" onclick="quickAdjust('${key}', 1)">+</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      if (!state.history.length) {
+        list.innerHTML = '<p style="color:var(--muted)">Sin movimientos registrados todavía.</p>';
+        return;
+      }
+      list.innerHTML = state.history.map(h => `
+        <div class="hist-item">
+          <div><span class="${h.type === "Ingreso" ? "tag-in" : "tag-out"}">${h.type} ${h.qty}</span> · <strong>${h.sku}</strong></div>
+          <div class="item-sub">${h.date}${h.note ? " · " + h.note : ""}</div>
+        </div>
+      `).join("");
+    }
+
+    function exportCSV() {
+      const rows = [["Producto", "Tamano", "Stock_Actual"]];
+      CATALOG.forEach(([b, size]) => {
+        rows.push([b, size, state.stock[`${b} | ${size}`] || 0]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "control_bebidas.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAll() {
+      if (!confirm("¿Reiniciar todo el stock y el historial a 0?")) return;
+      state = defaultState();
+      saveState();
+      renderStock();
+      renderHistory();
+    }
+
+    function switchTab(name) {
+      ["stock", "move", "history"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== name);
+        document.getElementById(`nav-${t}`).classList.toggle("active", t === name);
+      });
+    }
+
+    initSelectors();
+    updateSummary();
+    renderStock();
+    renderHistory();
+  </script>
+</body>
+</html> 
