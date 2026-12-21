@@ -1,946 +1,583 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Control de Bebidas</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --header: #0b1324;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --ok: #16a34a;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body {
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: contain;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
     }
-    /* Ocultar barra de scroll en filtros horizontales */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    .app {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100vh;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+      position: relative;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+
+    /* Cabecera */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--header);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
-    /* Animación suave para modales y toasts */
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-box {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: var(--accent); display: grid; place-items: center; flex-shrink: 0;
     }
-    .animate-fade-up {
-      animation: fadeInUp 0.2s ease-out forwards;
+    header h1 { margin: 0; font-size: 1rem; font-weight: 800; line-height: 1.15; }
+    header p { margin: 2px 0 0; font-size: 0.72rem; color: #94a3b8; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .local-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      color: #e2e8f0; font-size: 0.72rem; font-weight: 600;
+      padding: 6px 10px; border-radius: 999px; white-space: nowrap;
     }
-    /* Evitar zoom en inputs de iOS */
-    input, select, textarea {
-      font-size: 16px !important;
+    .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+    .btn-add {
+      border: none; border-radius: 10px; background: #16a34a; color: #fff;
+      font-weight: 700; font-size: 0.78rem; padding: 8px 11px; cursor: pointer; white-space: nowrap;
     }
+    .btn-add:active { transform: scale(0.97); }
+
+    /* Contenido */
+    main { flex: 1; padding: 14px 16px 92px; }
+    .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px 14px; box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .kpi-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .kpi-val { margin-top: 4px; font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+    .kpi-val span { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-left: 3px; }
+    .kpi-bad { color: var(--bad); }
+
+    .search-wrap { position: relative; margin-bottom: 10px; }
+    .search-wrap input {
+      width: 100%; padding: 11px 14px 11px 38px;
+      border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+      font-size: 0.9rem; color: var(--text); outline: none;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-icon {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); font-size: 0.9rem; pointer-events: none;
+    }
+
+    .chips {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px;
+      scrollbar-width: none; margin-bottom: 8px;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--line); background: var(--surface); color: #334155;
+      border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700;
+      white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--header); color: #fff; border-color: var(--header); }
+
+    .legend {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.73rem; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .legend-items { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .leg { display: inline-flex; align-items: center; gap: 4px; }
+    .leg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* Tarjetas de stock */
+    .item-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      position: relative; overflow: hidden; box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .item-card::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--bar, var(--bad));
+    }
+    .item-title { font-size: 0.94rem; font-weight: 800; color: var(--text); }
+    .size-pill {
+      display: inline-block; margin-top: 4px; font-size: 0.74rem; font-weight: 700;
+      color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 6px;
+    }
+    .controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .step-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line);
+      background: #f8fafc; color: #334155; font-size: 1.05rem; font-weight: 800; cursor: pointer;
+    }
+    .step-btn:active { background: #e2e8f0; }
+    .qty-pill {
+      min-width: 42px; text-align: center; padding: 6px 8px; border-radius: 9px;
+      font-size: 0.9rem; font-weight: 800;
+    }
+    .q-bad { background: #fee2e2; color: #dc2626; }
+    .q-warn { background: #fef3c7; color: #d97706; }
+    .q-ok { background: #dcfce7; color: #16a34a; }
+
+    /* Formularios e historial */
+    .panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; display: grid; gap: 10px;
+    }
+    label { display: grid; gap: 5px; font-size: 0.8rem; font-weight: 700; color: #334155; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #fff; color: var(--text); font-size: 0.9rem;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-primary {
+      border: none; border-radius: 11px; background: var(--accent); color: #fff;
+      font-weight: 700; padding: 11px 14px; cursor: pointer;
+    }
+    .actions-foot { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .btn-sec {
+      border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+      color: #334155; font-weight: 700; font-size: 0.8rem; padding: 9px 12px; cursor: pointer;
+    }
+    .btn-danger {
+      border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2;
+      color: #dc2626; font-weight: 700; font-size: 0.8rem; padding: 9px 12px; cursor: pointer;
+    }
+    .hist-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 11px 13px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px;
+    }
+    .hist-meta { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+    .hist-tag { font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
+
+    /* Navegación inferior */
+    nav {
+      position: fixed; bottom: 0; width: 100%; max-width: 520px; z-index: 20;
+      background: var(--surface); border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(3, 1fr);
+    }
+    nav button {
+      border: none; background: transparent; padding: 10px 6px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: var(--muted); font-size: 0.73rem; font-weight: 700;
+    }
+    nav button.active { color: var(--accent); background: #eff6ff; }
+    .hidden { display: none; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,0.6);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 400px; background: var(--surface); border-radius: 16px;
+      padding: 16px; border: 1px solid var(--line); display: grid; gap: 10px;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; }
+    .modal-top h2 { margin: 0; font-size: 1rem; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen flex justify-center">
-
-  <!-- Contenedor principal tipo app móvil -->
-  <div class="w-full max-w-md bg-slate-50 min-h-screen flex flex-col relative shadow-xl">
-
-    <!-- Cabecera fija superior -->
-    <header class="bg-slate-900 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand-left">
+        <div class="logo-box" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+            <path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>
           </svg>
         </div>
         <div>
-          <h1 class="text-base font-bold leading-tight tracking-tight">Control de Bebidas</h1>
-          <p class="text-[11px] text-slate-300 leading-tight" id="header-subtitle">Inventario actual</p>
+          <h1>Control de Bebidas</h1>
+          <p>Inventario actual</p>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 text-xs bg-slate-800 px-2.5 py-1.5 rounded-full text-slate-200 font-medium">
-        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span>Guardado local</span>
+      <div class="header-right">
+        <span class="local-pill"><span class="dot-ok"></span>Guardado local</span>
+        <button type="button" class="btn-add" id="btnOpenAdd">+ Producto</button>
       </div>
     </header>
 
-    <!-- Área de contenido principal -->
-    <main class="flex-1 overflow-y-auto pb-24">
-
-      <!-- ===================================== -->
-      <!-- PESTAÑA 1: STOCK                      -->
-      <!-- ===================================== -->
-      <section id="tab-stock" class="p-4 space-y-4">
-        
-        <!-- Tarjetas resumen -->
-        <div class="grid grid-cols-2 gap-3">
-          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-col">
-            <span class="text-xs font-medium text-slate-500">Total Unidades</span>
-            <div class="flex items-baseline gap-1.5 mt-1">
-              <span id="stat-total-units" class="text-2xl font-extrabold text-slate-900">0</span>
-              <span class="text-xs text-slate-400 font-medium">uds</span>
-            </div>
+    <main>
+      <!-- STOCK -->
+      <section id="tab-stock">
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-label">Total Unidades</div>
+            <div class="kpi-val" id="kpiUnits">0<span>uds</span></div>
           </div>
-          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-col">
-            <span class="text-xs font-medium text-slate-500">Bajo / Agotado</span>
-            <div class="flex items-baseline gap-1.5 mt-1">
-              <span id="stat-low-stock" class="text-2xl font-extrabold text-red-600">0</span>
-              <span class="text-xs text-slate-400 font-medium">de <span id="stat-total-skus">36</span></span>
-            </div>
+          <div class="kpi">
+            <div class="kpi-label">Bajo / Agotado</div>
+            <div class="kpi-val kpi-bad" id="kpiAlert">0<span>de 0</span></div>
           </div>
         </div>
 
-        <!-- Buscador rápido -->
-        <div class="relative">
-          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
-          </svg>
-          <input
-            type="text"
-            id="search-input"
-            placeholder="Buscar bebida o tamaño..."
-            class="w-full pl-11 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-          >
-          <button
-            id="clear-search-btn"
-            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
-            aria-label="Limpiar búsqueda"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-            </svg>
-          </button>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input id="searchInput" type="search" placeholder="Buscar bebida o tamaño..." />
         </div>
 
-        <!-- Filtros por marca (Pills horizontales deslizables) -->
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4" id="brand-filters">
-          <!-- Generado por JS -->
-        </div>
+        <div class="chips" id="brandChips"></div>
 
-        <!-- Leyenda rápida de colores -->
-        <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 px-1">
-          <div class="flex items-center gap-3">
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Agotado (0)</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Bajo (1-5)</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> OK (&gt;5)</span>
+        <div class="legend">
+          <div class="legend-items">
+            <span class="leg"><i style="background:var(--bad)"></i>Agotado (<span id="legBad">0</span>)</span>
+            <span class="leg"><i style="background:var(--warn)"></i>Bajo (1-5) (<span id="legWarn">0</span>)</span>
+            <span class="leg"><i style="background:var(--ok)"></i>OK (&gt;5) (<span id="legOk">0</span>)</span>
           </div>
-          <span id="visible-count" class="text-slate-400">36 ítems</span>
+          <span id="itemCount">0 items</span>
         </div>
 
-        <!-- Lista de productos -->
-        <div id="stock-list" class="space-y-2.5">
-          <!-- Generado por JS -->
+        <div id="stockList"></div>
+
+        <div class="actions-foot">
+          <button type="button" class="btn-sec" id="btnExport">Exportar CSV</button>
+          <button type="button" class="btn-danger" id="btnReset">Reiniciar a 0</button>
         </div>
       </section>
 
-      <!-- ===================================== -->
-      <!-- PESTAÑA 2: REGISTRAR                  -->
-      <!-- ===================================== -->
-      <section id="tab-register" class="p-4 hidden">
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-5">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">Nuevo Movimiento</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Registra entradas de proveedor o salidas/ventas.</p>
-          </div>
-
-          <form id="movement-form" class="space-y-4">
-            <!-- Tipo de movimiento (Toggle grande) -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Tipo de Movimiento</label>
-              <div class="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  id="btn-type-in"
-                  class="py-3.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border-2 transition-all active:scale-95 bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20"
-                >
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-                  </svg>
-                  Ingreso
-                </button>
-                <button
-                  type="button"
-                  id="btn-type-out"
-                  class="py-3.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border-2 transition-all active:scale-95 bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-                >
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/>
-                  </svg>
-                  Salida
-                </button>
-              </div>
-            </div>
-
-            <!-- Producto -->
-            <div>
-              <label for="reg-product" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Producto</label>
-              <select
-                id="reg-product"
-                required
-                class="w-full px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <!-- Generado por JS -->
+      <!-- REGISTRAR -->
+      <section id="tab-register" class="hidden">
+        <form class="panel" id="moveForm">
+          <label>Producto y tamaño
+            <select id="moveSelect" required></select>
+          </label>
+          <div class="row-2">
+            <label>Movimiento
+              <select id="moveType">
+                <option value="in">Ingreso (+)</option>
+                <option value="out">Salida (-)</option>
               </select>
-            </div>
-
-            <!-- Tamaño (dinámico según producto) -->
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label for="reg-size" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider">Tamaño</label>
-                <span id="reg-current-stock" class="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Stock actual: 0</span>
-              </div>
-              <select
-                id="reg-size"
-                required
-                class="w-full px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <!-- Generado por JS -->
-              </select>
-            </div>
-
-            <!-- Cantidad -->
-            <div>
-              <label for="reg-qty" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Cantidad</label>
-              <div class="flex items-center gap-2">
-                <button
-                  type="button"
-                  id="reg-qty-minus"
-                  class="w-12 h-12 rounded-xl bg-slate-200 text-slate-800 font-bold text-xl flex items-center justify-center active:scale-95 shrink-0"
-                >-</button>
-                <input
-                  type="number"
-                  id="reg-qty"
-                  min="1"
-                  step="1"
-                  value="1"
-                  required
-                  class="w-full text-center px-3 py-2.5 h-12 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-bold text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                <button
-                  type="button"
-                  id="reg-qty-plus"
-                  class="w-12 h-12 rounded-xl bg-slate-200 text-slate-800 font-bold text-xl flex items-center justify-center active:scale-95 shrink-0"
-                >+</button>
-              </div>
-              <!-- Atajos rápidos de cantidad -->
-              <div class="flex gap-2 mt-2.5">
-                <button type="button" data-quick-qty="6" class="quick-qty flex-1 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-200 active:scale-95">6 uds</button>
-                <button type="button" data-quick-qty="12" class="quick-qty flex-1 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-200 active:scale-95">12 uds</button>
-                <button type="button" data-quick-qty="24" class="quick-qty flex-1 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-200 active:scale-95">24 uds</button>
-              </div>
-            </div>
-
-            <!-- Observación opcional -->
-            <div>
-              <label for="reg-note" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Observación <span class="text-slate-400 font-normal normal-case">(opcional)</span></label>
-              <input
-                type="text"
-                id="reg-note"
-                placeholder="Ej. Compra proveedor, venta mostrador..."
-                class="w-full px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-            </div>
-
-            <!-- Botón Guardar -->
-            <button
-              type="submit"
-              id="btn-save-movement"
-              class="w-full py-4 mt-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base shadow-lg shadow-slate-900/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-            >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-              </svg>
-              Guardar Movimiento
-            </button>
-          </form>
-        </div>
+            </label>
+            <label>Cantidad
+              <input id="moveQty" type="number" min="1" value="1" required />
+            </label>
+          </div>
+          <label>Observación
+            <input id="moveNote" type="text" placeholder="Ej. Compra proveedor, turno noche" />
+          </label>
+          <button type="submit" class="btn-primary">Guardar movimiento</button>
+        </form>
       </section>
 
-      <!-- ===================================== -->
-      <!-- PESTAÑA 3: HISTORIAL                  -->
-      <!-- ===================================== -->
-      <section id="tab-history" class="p-4 space-y-4 hidden">
-        <!-- Botones de acción superiores -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <button
-            id="btn-export-csv"
-            class="py-3 px-3 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs rounded-xl border border-slate-200 shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-all"
-          >
-            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-            </svg>
-            Exportar a CSV
-          </button>
-          <button
-            id="btn-reset-all"
-            class="py-3 px-3 bg-white hover:bg-red-50 text-red-600 font-semibold text-xs rounded-xl border border-red-200 shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-all"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-            </svg>
-            Reiniciar todo a 0
-          </button>
-        </div>
-
-        <div class="flex items-center justify-between px-1">
-          <h2 class="text-sm font-bold text-slate-800">Movimientos registrados</h2>
-          <span id="history-count" class="text-xs font-medium text-slate-500">0 registros</span>
-        </div>
-
-        <!-- Lista de movimientos -->
-        <div id="history-list" class="space-y-2.5">
-          <!-- Generado por JS -->
-        </div>
+      <!-- HISTORIAL -->
+      <section id="tab-history" class="hidden">
+        <div id="historyList"></div>
       </section>
-
     </main>
 
-    <!-- Navegación inferior fija tipo app móvil -->
-    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-slate-200 px-2 py-2 flex items-center justify-around z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
-      <button
-        data-tab="stock"
-        class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-blue-600 bg-blue-50 transition-colors"
-      >
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
-        </svg>
-        <span class="text-[11px] font-bold mt-0.5">Stock</span>
-      </button>
+    <!-- MODAL NUEVO PRODUCTO -->
+    <div class="modal-bg" id="addModal">
+      <div class="modal-card">
+        <div class="modal-top">
+          <h2>Agregar nuevo producto</h2>
+          <button type="button" class="step-btn" id="btnCloseAdd">✕</button>
+        </div>
+        <form class="panel" id="addForm" style="border:none;padding:0;">
+          <label>Marca / Nombre
+            <input id="addBrand" type="text" required list="brandList" placeholder="Ej. Sprite, Guaraná" />
+            <datalist id="brandList"></datalist>
+          </label>
+          <label>Tamaño / Presentación
+            <input id="addSize" type="text" required placeholder="Ej. 1 L, 600 ml, 3 L" />
+          </label>
+          <label>Stock inicial
+            <input id="addStock" type="number" min="0" value="0" required />
+          </label>
+          <div class="modal-foot">
+            <button type="button" class="btn-sec" id="btnCancelAdd">Cancelar</button>
+            <button type="submit" class="btn-add">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
-      <button
-        data-tab="register"
-        class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 transition-colors"
-      >
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-        <span class="text-[11px] font-semibold mt-0.5">Registrar</span>
+    <nav>
+      <button type="button" class="active" data-tab="stock">
+        <span>▦</span><span>Stock</span>
       </button>
-
-      <button
-        data-tab="history"
-        class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 transition-colors"
-      >
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-        <span class="text-[11px] font-semibold mt-0.5">Historial</span>
+      <button type="button" data-tab="register">
+        <span>⊕</span><span>Registrar</span>
+      </button>
+      <button type="button" data-tab="history">
+        <span>🕒</span><span>Historial</span>
       </button>
     </nav>
-
-    <!-- Notificación Toast -->
-    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden">
-      <div class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap animate-fade-up">
-        <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="toast-msg">Guardado</span>
-      </div>
-    </div>
-
-    <!-- Modal de Confirmación Personalizado (Sin alert/confirm nativo) -->
-    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl animate-fade-up space-y-4">
-        <div class="space-y-1.5">
-          <h3 id="modal-title" class="text-base font-bold text-slate-900">¿Estás seguro?</h3>
-          <p id="modal-body" class="text-xs text-slate-600 leading-relaxed">Esta acción no se puede deshacer.</p>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button id="modal-cancel" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm active:scale-95">Cancelar</button>
-          <button id="modal-confirm" class="py-2.5 px-3 rounded-xl bg-red-600 text-white font-semibold text-sm active:scale-95">Confirmar</button>
-        </div>
-      </div>
-    </div>
-
   </div>
 
   <script>
-    // =========================================================================
-    // 1. CATÁLOGO EXACTO DE PRODUCTOS Y TAMAÑOS
-    // =========================================================================
-    const CATALOG = [
-      { brand: 'Inca Kola', sizes: ['1/2 L', '1 L', '1 1/2 L', '2 L', '3 L'], color: 'bg-yellow-400' },
-      { brand: 'Coca-Cola', sizes: ['1/2 L', '1 L', '1 1/2 L', '2 L', '3 L'], color: 'bg-red-600' },
-      { brand: 'Fanta', sizes: ['1/2 L', '1 L', '1 1/2 L', '2 L', '3 L'], color: 'bg-orange-500' },
-      { brand: 'Kola Real', sizes: ['1/2 L', '1 L', '1 1/2 L', '2 L', '3 L'], color: 'bg-purple-600' },
-      { brand: 'Pepsi', sizes: ['1/2 L', '1 L', '1 1/2 L', '2 L', '3 L', 'Yumbo'], color: 'bg-blue-600' },
-      { brand: 'Agua Cielo', sizes: ['1/2 L', '1 L', '1 1/2 L', '2 L', '3 L'], color: 'bg-sky-400' },
-      { brand: 'Agua San Luis', sizes: ['1/2 L', '1 L', '1 1/2 L', '2 L', '3 L'], color: 'bg-cyan-500' }
+    const STORAGE_KEY = "control_bebidas_v1";
+    const BASE_CATALOG = [
+      ["Inca Kola", "1/2 L"], ["Inca Kola", "1 L"], ["Inca Kola", "1 1/2 L"], ["Inca Kola", "2 L"], ["Inca Kola", "3 L"],
+      ["Coca-Cola", "1/2 L"], ["Coca-Cola", "1 L"], ["Coca-Cola", "1 1/2 L"], ["Coca-Cola", "2 L"], ["Coca-Cola", "3 L"],
+      ["Fanta", "1/2 L"], ["Fanta", "1 L"], ["Fanta", "1 1/2 L"], ["Fanta", "2 L"], ["Fanta", "3 L"],
+      ["Kola Real", "1/2 L"], ["Kola Real", "1 L"], ["Kola Real", "1 1/2 L"], ["Kola Real", "2 L"], ["Kola Real", "3 L"],
+      ["Pepsi", "1/2 L"], ["Pepsi", "1 L"], ["Pepsi", "1 1/2 L"], ["Pepsi", "2 L"], ["Pepsi", "3 L"], ["Pepsi", "Yumbo"],
+      ["Agua Cielo", "1/2 L"], ["Agua Cielo", "1 L"], ["Agua Cielo", "1 1/2 L"], ["Agua Cielo", "2 L"], ["Agua Cielo", "3 L"],
+      ["Agua San Luis", "1/2 L"], ["Agua San Luis", "1 L"], ["Agua San Luis", "1 1/2 L"], ["Agua San Luis", "2 L"], ["Agua San Luis", "3 L"]
     ];
 
-    const STORAGE_KEY_STOCK = 'bebidas_app_stock_v1';
-    const STORAGE_KEY_HISTORY = 'bebidas_app_history_v1';
-
-    // Generar lista plana de todos los SKUs (36 en total)
-    const ALL_SKUS = [];
-    CATALOG.forEach(item => {
-      item.sizes.forEach(size => {
-        ALL_SKUS.push({
-          key: `${item.brand}|${size}`,
-          brand: item.brand,
-          size: size,
-          color: item.color
-        });
-      });
-    });
-
-    // =========================================================================
-    // 2. ESTADO DE LA APLICACIÓN Y LOCALSTORAGE
-    // =========================================================================
-    let state = {
-      stock: {},      // { "Inca Kola|1/2 L": 0, ... }
-      history: [],    // [{ id, timestamp, brand, size, type: 'IN'|'OUT', qty, note }]
-      activeTab: 'stock',
-      filterBrand: 'Todas',
-      searchQuery: '',
-      regType: 'IN'
-    };
-
-    function createEmptyStock() {
-      const obj = {};
-      ALL_SKUS.forEach(sku => { obj[sku.key] = 0; });
-      return obj;
+    function buildDefaultItems() {
+      return BASE_CATALOG.map(([brand, size]) => ({ brand, size, stock: 0 }));
     }
 
-    function loadData() {
+    function loadState() {
+      const base = { items: buildDefaultItems(), history: [] };
       try {
-        const savedStock = localStorage.getItem(STORAGE_KEY_STOCK);
-        const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
-
-        state.stock = createEmptyStock();
-        if (savedStock) {
-          const parsed = JSON.parse(savedStock);
-          ALL_SKUS.forEach(sku => {
-            if (typeof parsed[sku.key] === 'number' && !isNaN(parsed[sku.key])) {
-              state.stock[sku.key] = Math.max(0, Math.floor(parsed[sku.key]));
-            }
-          });
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (!raw) return base;
+        if (Array.isArray(raw.items) && raw.items.length) {
+          return {
+            items: raw.items.map(it => ({
+              brand: String(it.brand || "").trim(),
+              size: String(it.size || "").trim(),
+              stock: Math.max(0, Number(it.stock) || 0)
+            })).filter(it => it.brand && it.size),
+            history: Array.isArray(raw.history) ? raw.history : []
+          };
         }
-        state.history = savedHistory ? JSON.parse(savedHistory) : [];
-        if (!Array.isArray(state.history)) state.history = [];
-      } catch (e) {
-        console.error('Error cargando localStorage:', e);
-        state.stock = createEmptyStock();
-        state.history = [];
+        return base;
+      } catch {
+        return base;
       }
     }
 
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY_STOCK, JSON.stringify(state.stock));
-        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(state.history));
-      } catch (e) {
-        console.error('Error guardando localStorage:', e);
-        showToast('Error al guardar en memoria', 'error');
-      }
+    let state = loadState();
+    let selectedBrand = "ALL";
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     }
 
-    // =========================================================================
-    // 3. UTILIDADES UI (TOAST Y MODAL DE CONFIRMACIÓN)
-    // =========================================================================
-    let toastTimer = null;
-    function showToast(msg, kind = 'success') {
-      const toast = document.getElementById('toast');
-      const dot = document.getElementById('toast-dot');
-      const text = document.getElementById('toast-msg');
-
-      text.textContent = msg;
-      dot.className = 'w-2 h-2 rounded-full ' + (
-        kind === 'error' ? 'bg-red-400' :
-        kind === 'warning' ? 'bg-amber-400' : 'bg-emerald-400'
-      );
-
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 2200);
+    function keyOf(item) {
+      return `${item.brand.toLowerCase()}||${item.size.toLowerCase()}`;
     }
 
-    let modalConfirmCallback = null;
-    function openConfirmModal(title, body, onConfirm) {
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-body').textContent = body;
-      modalConfirmCallback = onConfirm;
-      document.getElementById('confirm-modal').classList.remove('hidden');
-    }
-
-    function closeConfirmModal() {
-      document.getElementById('confirm-modal').classList.add('hidden');
-      modalConfirmCallback = null;
-    }
-
-    function formatDate(isoString) {
-      const d = new Date(isoString);
-      return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
-             ' ' +
-             d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: true });
-    }
-
-    // =========================================================================
-    // 4. LÓGICA DE MOVIMIENTOS
-    // =========================================================================
-    function applyMovement(brand, size, type, qty, note = '') {
-      const key = `${brand}|${size}`;
-      const current = state.stock[key] ?? 0;
-
-      if (type === 'OUT' && current <= 0) {
-        showToast('No hay stock para descontar', 'warning');
-        return false;
-      }
-
-      const finalQty = type === 'OUT' ? Math.min(qty, current) : qty;
-      if (type === 'OUT' && finalQty < qty) {
-        showToast(`Solo había ${current} uds. Se descontaron ${finalQty}.`, 'warning');
-      }
-
-      state.stock[key] = type === 'IN' ? current + finalQty : current - finalQty;
-
-      const entry = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        timestamp: new Date().toISOString(),
-        brand,
-        size,
-        type,
-        qty: finalQty,
-        note: note.trim()
-      };
-
-      state.history.unshift(entry);
-      saveData();
-      renderAll();
-      return true;
-    }
-
-    function deleteMovement(id) {
-      const idx = state.history.findIndex(m => m.id === id);
-      if (idx === -1) return;
-
-      const m = state.history[idx];
-      const key = `${m.brand}|${m.size}`;
-      const current = state.stock[key] ?? 0;
-
-      // Revertir stock (nunca menor a 0)
-      if (m.type === 'IN') {
-        state.stock[key] = Math.max(0, current - m.qty);
-      } else {
-        state.stock[key] = current + m.qty;
-      }
-
-      state.history.splice(idx, 1);
-      saveData();
-      renderAll();
-      showToast('Movimiento eliminado y stock revertido', 'success');
-    }
-
-    // =========================================================================
-    // 5. RENDERIZADO DE VISTAS
-    // =========================================================================
-    function renderBrandFilters() {
-      const container = document.getElementById('brand-filters');
-      const brands = ['Todas', ...CATALOG.map(c => c.brand)];
-
-      container.innerHTML = brands.map(brand => {
-        const active = state.filterBrand === brand;
-        return `
-          <button
-            data-brand="${brand}"
-            class="brand-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 ${
-              active
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-            }"
-          >${brand}</button>
-        `;
-      }).join('');
-
-      container.querySelectorAll('.brand-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.filterBrand = btn.dataset.brand;
-          renderBrandFilters();
-          renderStockList();
-        });
-      });
-    }
-
-    function renderStats() {
-      let totalUnits = 0;
-      let lowOrEmpty = 0;
-      ALL_SKUS.forEach(sku => {
-        const qty = state.stock[sku.key] ?? 0;
-        totalUnits += qty;
-        if (qty <= 5) lowOrEmpty++;
-      });
-
-      document.getElementById('stat-total-units').textContent = totalUnits;
-      document.getElementById('stat-low-stock').textContent = lowOrEmpty;
-      document.getElementById('stat-total-skus').textContent = ALL_SKUS.length;
-    }
-
-    function renderStockList() {
-      const container = document.getElementById('stock-list');
-      const query = state.searchQuery.toLowerCase().trim();
-
-      const filtered = ALL_SKUS.filter(sku => {
-        const matchBrand = state.filterBrand === 'Todas' || sku.brand === state.filterBrand;
-        const matchQuery = !query ||
-          sku.brand.toLowerCase().includes(query) ||
-          sku.size.toLowerCase().includes(query);
-        return matchBrand && matchQuery;
-      });
-
-      document.getElementById('visible-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'ítem' : 'ítems'}`;
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80">
-            <p class="text-sm font-semibold text-slate-600">No se encontraron bebidas</p>
-            <p class="text-xs text-slate-400 mt-1">Prueba cambiando el filtro o la búsqueda.</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = filtered.map(sku => {
-        const qty = state.stock[sku.key] ?? 0;
-        let badgeClasses = 'bg-red-100 text-red-700 border-red-200';
-        if (qty > 5) {
-          badgeClasses = 'bg-emerald-100 text-emerald-700 border-emerald-200';
-        } else if (qty >= 1) {
-          badgeClasses = 'bg-amber-100 text-amber-800 border-amber-200';
-        }
-
-        return `
-          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-2 h-10 rounded-full ${sku.color} shrink-0"></div>
-              <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-900 truncate">${sku.brand}</p>
-                <span class="inline-block text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md mt-0.5">${sku.size}</span>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                data-action="minus"
-                data-brand="${sku.brand}"
-                data-size="${sku.size}"
-                class="quick-adjust w-10 h-10 rounded-xl bg-slate-100 hover:bg-red-100 text-slate-700 hover:text-red-700 border border-slate-200 font-bold text-lg flex items-center justify-center active:scale-90 transition-all"
-                aria-label="Restar 1"
-                ${qty === 0 ? 'disabled style="opacity:0.45"' : ''}
-              >-</button>
-
-              <div class="min-w-[46px] text-center py-1.5 px-2 rounded-xl border font-extrabold text-sm ${badgeClasses}">
-                ${qty}
-              </div>
-
-              <button
-                data-action="plus"
-                data-brand="${sku.brand}"
-                data-size="${sku.size}"
-                class="quick-adjust w-10 h-10 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-700 border border-slate-200 font-bold text-lg flex items-center justify-center active:scale-90 transition-all"
-                aria-label="Sumar 1"
-              >+</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      container.querySelectorAll('.quick-adjust').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const brand = btn.dataset.brand;
-          const size = btn.dataset.size;
-          const action = btn.dataset.action;
-          if (action === 'plus') {
-            applyMovement(brand, size, 'IN', 1, 'Ajuste rápido +1');
-            showToast(`+1 ${brand} ${size}`, 'success');
-          } else {
-            const ok = applyMovement(brand, size, 'OUT', 1, 'Ajuste rápido -1');
-            if (ok) showToast(`-1 ${brand} ${size}`, 'warning');
-          }
-        });
-      });
-    }
-
-    function populateRegisterForm() {
-      const productSelect = document.getElementById('reg-product');
-      if (productSelect.options.length === 0) {
-        productSelect.innerHTML = CATALOG.map(c =>
-          `<option value="${c.brand}">${c.brand}</option>`
-        ).join('');
-      }
-      updateRegisterSizes();
-    }
-
-    function updateRegisterSizes() {
-      const brand = document.getElementById('reg-product').value;
-      const sizeSelect = document.getElementById('reg-size');
-      const currentVal = sizeSelect.value;
-      const item = CATALOG.find(c => c.brand === brand);
+    function adjustStock(index, delta, note = "Ajuste rápido") {
+      const item = state.items[index];
       if (!item) return;
-
-      sizeSelect.innerHTML = item.sizes.map(s =>
-        `<option value="${s}">${s}</option>`
-      ).join('');
-
-      if (item.sizes.includes(currentVal)) {
-        sizeSelect.value = currentVal;
+      const next = Math.max(0, item.stock + delta);
+      if (delta < 0 && item.stock === 0) {
+        alert("El stock ya está en 0.");
+        return;
       }
-      updateRegisterCurrentStockLabel();
+      const applied = next - item.stock;
+      item.stock = next;
+      state.history.unshift({
+        date: new Date().toLocaleString("es-PE"),
+        label: `${item.brand} · ${item.size}`,
+        delta: applied >= 0 ? `+${applied}` : `${applied}`,
+        type: applied >= 0 ? "in" : "out",
+        note
+      });
+      state.history = state.history.slice(0, 200);
+      saveState();
+      render();
     }
 
-    function updateRegisterCurrentStockLabel() {
-      const brand = document.getElementById('reg-product').value;
-      const size = document.getElementById('reg-size').value;
-      const qty = state.stock[`${brand}|${size}`] ?? 0;
-      document.getElementById('reg-current-stock').textContent = `Stock actual: ${qty}`;
+    function renderChipsAndSelect() {
+      const brands = [...new Set(state.items.map(i => i.brand))];
+      if (selectedBrand !== "ALL" && !brands.includes(selectedBrand)) selectedBrand = "ALL";
+
+      const chips = document.getElementById("brandChips");
+      chips.innerHTML = "";
+      ["ALL", ...brands].forEach(b => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (selectedBrand === b ? " active" : "");
+        btn.textContent = b === "ALL" ? "Todas" : b;
+        btn.addEventListener("click", () => { selectedBrand = b; render(); });
+        chips.appendChild(btn);
+      });
+
+      document.getElementById("brandList").innerHTML =
+        brands.map(b => `<option value="${b.replace(/"/g, "&quot;")}"></option>`).join("");
+
+      const sel = document.getElementById("moveSelect");
+      const prev = sel.value;
+      sel.innerHTML = state.items.map((it, idx) =>
+        `<option value="${idx}">${it.brand} — ${it.size} (${it.stock})</option>`
+      ).join("");
+      if (prev && state.items[prev]) sel.value = prev;
     }
 
-    function renderHistory() {
-      const container = document.getElementById('history-list');
-      document.getElementById('history-count').textContent =
-        `${state.history.length} ${state.history.length === 1 ? 'registro' : 'registros'}`;
+    function render() {
+      renderChipsAndSelect();
 
-      if (state.history.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 space-y-2">
-            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-            </div>
-            <p class="text-sm font-semibold text-slate-600">Sin movimientos aún</p>
-            <p class="text-xs text-slate-400">Los ingresos y salidas que registres aparecerán aquí.</p>
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = state.items
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) =>
+          (selectedBrand === "ALL" || item.brand === selectedBrand) &&
+          (!q || `${item.brand} ${item.size}`.toLowerCase().includes(q))
+        );
+
+      const list = document.getElementById("stockList");
+      list.innerHTML = "";
+
+      filtered.forEach(({ item, idx }) => {
+        const isBad = item.stock <= 0;
+        const isWarn = !isBad && item.stock <= 5;
+        const barColor = isBad ? "var(--bad)" : isWarn ? "var(--warn)" : "var(--ok)";
+        const qClass = isBad ? "q-bad" : isWarn ? "q-warn" : "q-ok";
+
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.style.setProperty("--bar", barColor);
+        card.innerHTML = `
+          <div>
+            <div class="item-title">${item.brand}</div>
+            <div class="size-pill">${item.size}</div>
+          </div>
+          <div class="controls">
+            <button type="button" class="step-btn" data-d="-1">−</button>
+            <span class="qty-pill ${qClass}">${item.stock}</span>
+            <button type="button" class="step-btn" data-d="1">+</button>
           </div>
         `;
+        card.querySelectorAll(".step-btn").forEach(btn =>
+          btn.addEventListener("click", () => adjustStock(idx, Number(btn.dataset.d), "Ajuste rápido"))
+        );
+        list.appendChild(card);
+      });
+
+      const totalUnits = state.items.reduce((acc, i) => acc + i.stock, 0);
+      const badCount = state.items.filter(i => i.stock <= 0).length;
+      const warnCount = state.items.filter(i => i.stock > 0 && i.stock <= 5).length;
+      const okCount = state.items.filter(i => i.stock > 5).length;
+
+      document.getElementById("kpiUnits").innerHTML = `${totalUnits}<span>uds</span>`;
+      document.getElementById("kpiAlert").innerHTML = `${badCount + warnCount}<span>de ${state.items.length}</span>`;
+      document.getElementById("legBad").textContent = badCount;
+      document.getElementById("legWarn").textContent = warnCount;
+      document.getElementById("legOk").textContent = okCount;
+      document.getElementById("itemCount").textContent = `${filtered.length} items`;
+
+      const hist = document.getElementById("historyList");
+      hist.innerHTML = state.history.length
+        ? state.history.map(h => `
+            <div class="hist-card">
+              <div>
+                <strong>${h.label}</strong>
+                <div class="hist-meta">${h.date}${h.note ? " · " + h.note : ""}</div>
+              </div>
+              <span class="hist-tag" style="color:${h.type === "in" ? "var(--ok)" : "var(--bad)"}">${h.delta}</span>
+            </div>
+          `).join("")
+        : `<p class="hist-meta">Sin movimientos registrados todavía.</p>`;
+    }
+
+    // Modal agregar producto
+    const modal = document.getElementById("addModal");
+    const closeModal = () => modal.classList.remove("open");
+    document.getElementById("btnOpenAdd").addEventListener("click", () => {
+      document.getElementById("addForm").reset();
+      document.getElementById("addStock").value = 0;
+      modal.classList.add("open");
+      document.getElementById("addBrand").focus();
+    });
+    document.getElementById("btnCloseAdd").addEventListener("click", closeModal);
+    document.getElementById("btnCancelAdd").addEventListener("click", closeModal);
+    modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+
+    document.getElementById("addForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const brand = document.getElementById("addBrand").value.trim();
+      const size = document.getElementById("addSize").value.trim();
+      const stock = Math.max(0, Number(document.getElementById("addStock").value) || 0);
+      if (!brand || !size) return;
+
+      const newKey = `${brand.toLowerCase()}||${size.toLowerCase()}`;
+      if (state.items.some(i => keyOf(i) === newKey)) {
+        alert("Ese producto y tamaño ya existen.");
         return;
       }
 
-      container.innerHTML = state.history.map(m => {
-        const isIn = m.type === 'IN';
-        return `
-          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center font-extrabold text-sm ${
-                isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
-              }">
-                ${isIn ? '+' : '-'}${m.qty}
-              </div>
-              <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-900 truncate">${m.brand} <span class="font-medium text-slate-500">· ${m.size}</span></p>
-                <p class="text-[11px] text-slate-400 mt-0.5">${formatDate(m.timestamp)} · <span class="font-semibold ${isIn ? 'text-emerald-600' : 'text-red-600'}">${isIn ? 'Ingreso' : 'Salida'}</span></p>
-                ${m.note ? `<p class="text-xs text-slate-600 bg-slate-50 px-2 py-1 rounded-lg mt-1.5 inline-block border border-slate-100">${escapeHtml(m.note)}</p>` : ''}
-              </div>
-            </div>
-            <button
-              data-delete-id="${m.id}"
-              class="btn-delete-mov p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors shrink-0"
-              aria-label="Eliminar movimiento"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-              </svg>
-            </button>
-          </div>
-        `;
-      }).join('');
-
-      container.querySelectorAll('.btn-delete-mov').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.deleteId;
-          openConfirmModal(
-            'Eliminar movimiento',
-            'Se borrará este registro y se revertirá la cantidad en el stock actual.',
-            () => deleteMovement(id)
-          );
-        });
+      state.items.push({ brand, size, stock });
+      state.history.unshift({
+        date: new Date().toLocaleString("es-PE"),
+        label: `${brand} · ${size}`,
+        delta: `Stock ${stock}`,
+        type: "in",
+        note: "Nuevo producto"
       });
-    }
-
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    function renderAll() {
-      renderStats();
-      renderStockList();
-      updateRegisterCurrentStockLabel();
-      renderHistory();
-    }
-
-    // =========================================================================
-    // 6. EXPORTAR A CSV (Compatible con Excel en español)
-    // =========================================================================
-    function exportToCSV() {
-      // BOM UTF-8 para que Excel abra tildes y ñ correctamente
-      let csv = '\uFEFF';
-      csv += 'Fecha y Hora;Producto;Tamaño;Tipo;Cantidad;Observacion\n';
-
-      state.history.forEach(m => {
-        const tipo = m.type === 'IN' ? 'Ingreso' : 'Salida';
-        const note = (m.note || '').replace(/;/g, ',').replace(/\n/g, ' ');
-        csv += `${formatDate(m.timestamp)};${m.brand};${m.size};${tipo};${m.qty};${note}\n`;
-      });
-
-      csv += '\nRESUMEN DE STOCK ACTUAL\n';
-      csv += 'Producto;Tamaño;Stock Actual\n';
-      ALL_SKUS.forEach(sku => {
-        csv += `${sku.brand};${sku.size};${state.stock[sku.key] ?? 0}\n`;
-      });
-
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `inventario_bebidas_${dateStr}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      showToast('Archivo CSV descargado', 'success');
-    }
-
-    // =========================================================================
-    // 7. CAMBIO DE PESTAÑAS Y EVENTOS
-    // =========================================================================
-    function switchTab(tab) {
-      state.activeTab = tab;
-
-      document.getElementById('tab-stock').classList.toggle('hidden', tab !== 'stock');
-      document.getElementById('tab-register').classList.toggle('hidden', tab !== 'register');
-      document.getElementById('tab-history').classList.toggle('hidden', tab !== 'history');
-
-      const subtitleMap = {
-        stock: 'Inventario actual',
-        register: 'Registrar ingreso o salida',
-        history: 'Historial de movimientos'
-      };
-      document.getElementById('header-subtitle').textContent = subtitleMap[tab];
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === tab;
-        btn.className = `nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors ${
-          isActive ? 'text-blue-600 bg-blue-50' : 'text-slate-500 hover:text-slate-800'
-        }`;
-        const label = btn.querySelector('span');
-        label.className = `text-[11px] mt-0.5 ${isActive ? 'font-bold' : 'font-semibold'}`;
-      });
-
-      // Scroll suave arriba al cambiar de pestaña
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function setRegType(type) {
-      state.regType = type;
-      const btnIn = document.getElementById('btn-type-in');
-      const btnOut = document.getElementById('btn-type-out');
-
-      if (type === 'IN') {
-        btnIn.className = 'py-3.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border-2 transition-all active:scale-95 bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20';
-        btnOut.className = 'py-3.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border-2 transition-all active:scale-95 bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-      } else {
-        btnOut.className = 'py-3.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border-2 transition-all active:scale-95 bg-red-600 text-white border-red-600 shadow-md shadow-red-600/20';
-        btnIn.className = 'py-3.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border-2 transition-all active:scale-95 bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-      }
-    }
-
-    function initEvents() {
-      // Navegación inferior
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-      });
-
-      // Buscador
-      const searchInput = document.getElementById('search-input');
-      const clearBtn = document.getElementById('clear-search-btn');
-      searchInput.addEventListener('input', () => {
-        state.searchQuery = searchInput.value;
-        clearBtn.classList.toggle('hidden', !searchInput.value);
-        renderStockList();
-      });
-      clearBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        state.searchQuery = '';
-        clearBtn.classList.add('hidden');
-        renderStockList();
-      });
-
-      // Formulario de registro
-      document.getElementById('btn-type-in').addEventListener('click', () => setRegType('IN'));
-      document.getElementById('btn-type-out').addEventListener('click', () => setRegType('OUT'));
-      document.getElementById('reg-product').addEventListener('change', updateRegisterSizes);
-      document.getElementById('reg-size').addEventListener('change', updateRegisterCurrentStockLabel);
-
-      const qtyInput = document.getElementById('reg-qty');
-      document.getElementById('reg-qty-minus').addEventListener('click', () => {
-        const val = parseInt(qtyInput.value, 10) || 1;
-        qtyInput.value = Math.max(1, val - 1);
-      });
-      document.getElementById('reg-qty-plus').addEventListener('click', () => {
-        const val = parseInt(qtyInput.value, 10) || 0;
-        qtyInput.value = val + 1;
-      });
-      document.querySelectorAll('.quick-qty').forEach(btn => {
-        btn.addEventListener('click', () => {
-          qtyInput.value = btn.dataset.quickQty;
-        });
-      });
-
-      document.getElementById('movement-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const brand = document.getElementById('reg-product').value;
-        const size = document.getElementById('reg-size').value;
-        const qty = parseInt(qtyInput.value, 10);
-        const note = document.getElementById('reg-note').value;
-
-        if (!qty || qty < 1) {
-          showToast('Ingresa una cantidad válida', 'error');
-          return;
-        }
-
-        const ok = applyMovement(brand, size, state.regType, qty, note);
-        if (ok) {
-          showToast(`${state.regType === 'IN' ? '+' : '-'}${qty} ${brand} ${size} guardado`, 'success');
-          qtyInput.value = 1;
-          document.getElementById('reg-note').value = '';
-        }
-      });
-
-      // Botones de Historial
-      document.getElementById('btn-export-csv').addEventListener('click', exportToCSV);
-      document.getElementById('btn-reset-all').addEventListener('click', () => {
-        openConfirmModal(
-          '¿Reiniciar todo a 0?',
-          'Se pondrá en 0 el stock de todas las bebidas y se borrará todo el historial de movimientos.',
-          () => {
-            state.stock = createEmptyStock();
-            state.history = [];
-            saveData();
-            renderAll();
-            showToast('Todo reiniciado a 0', 'success');
-          }
-        );
-      });
-
-      // Modal
-      document.getElementById('modal-cancel').addEventListener('click', closeConfirmModal);
-      document.getElementById('modal-confirm').addEventListener('click', () => {
-        if (modalConfirmCallback) modalConfirmCallback();
-        closeConfirmModal();
-      });
-      document.getElementById('confirm-modal').addEventListener('click', (e) => {
-        if (e.target.id === 'confirm-modal') closeConfirmModal();
-      });
-    }
-
-    // Inicio de la app
-    window.addEventListener('DOMContentLoaded', () => {
-      loadData();
-      renderBrandFilters();
-      populateRegisterForm();
-      initEvents();
-      renderAll();
+      selectedBrand = brand;
+      saveState();
+      closeModal();
+      render();
     });
+
+    // Registro manual
+    document.getElementById("moveForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const idx = Number(document.getElementById("moveSelect").value);
+      const qty = Math.max(1, Number(document.getElementById("moveQty").value) || 1);
+      const delta = document.getElementById("moveType").value === "in" ? qty : -qty;
+      const note = document.getElementById("moveNote").value.trim() || "Registro manual";
+      adjustStock(idx, delta, note);
+      e.target.reset();
+      document.getElementById("moveQty").value = 1;
+      document.querySelector('nav button[data-tab="stock"]').click();
+    });
+
+    // Navegación y filtros
+    document.querySelectorAll("nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        ["stock", "register", "history"].forEach(id =>
+          document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== tab)
+        );
+        document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b === btn));
+      });
+    });
+    document.getElementById("searchInput").addEventListener("input", render);
+
+    // Exportar CSV y reiniciar
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const rows = [["Marca", "Tamano", "Stock"], ...state.items.map(i => [i.brand, i.size, i.stock])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "control_bebidas.csv";
+      a.click();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      if (!confirm("¿Reiniciar todo el stock y el historial a 0?")) return;
+      state = { items: buildDefaultItems(), history: [] };
+      selectedBrand = "ALL";
+      saveState();
+      render();
+    });
+
+    render();
   </script>
 </body>
 </html>
